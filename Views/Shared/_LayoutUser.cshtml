@@ -1,0 +1,459 @@
+﻿@using QuanLySach_De03.Helpers
+@{
+    var displayName = SessionHelper.GetDisplayName(Request, User);
+    var role = SessionHelper.GetRole(Request);
+    var isAuth = SessionHelper.IsLoggedIn(Request);
+    var isAdmin = role == "Quản trị viên" || role == "ADMIN";
+
+    var currentController = ViewContext.RouteData.Values["controller"]?.ToString();
+    var currentAction = ViewContext.RouteData.Values["action"]?.ToString();
+    Func<string, string, string> activeClass = (ctrl, act) =>
+        string.Equals(currentController, ctrl, StringComparison.OrdinalIgnoreCase) &&
+        (string.IsNullOrEmpty(act) || string.Equals(currentAction, act, StringComparison.OrdinalIgnoreCase))
+            ? "active" : "";
+
+    // Lấy từ khóa hiện tại (để điền lại vào ô search)
+    var currentQ = Request.QueryString["q"];
+}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+    <meta http-equiv="Pragma" content="no-cache" />
+    <meta http-equiv="Expires" content="0" />
+    <title>@ViewBag.Title - Nhà Sách Online</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet" />
+
+    <style>
+        .user-navbar {
+            background: linear-gradient(135deg, #1e40af 0%, #3b82f6 100%);
+            box-shadow: 0 2px 12px rgba(30,64,175,.35);
+        }
+
+            .user-navbar .navbar-brand {
+                font-weight: 700;
+                font-size: 1.15rem;
+                color: #fff;
+                display: flex;
+                align-items: center;
+                gap: 10px;
+            }
+
+                .user-navbar .navbar-brand i {
+                    font-size: 1.5rem;
+                    color: #fbbf24;
+                }
+
+            .user-navbar .nav-link {
+                color: rgba(255,255,255,.85) !important;
+                font-weight: 500;
+                padding: 8px 14px !important;
+                border-radius: 8px;
+                transition: all .15s;
+                display: flex;
+                align-items: center;
+                gap: 6px;
+            }
+
+                .user-navbar .nav-link:hover {
+                    background: rgba(255,255,255,.15);
+                    color: #fff !important;
+                }
+
+                .user-navbar .nav-link.active {
+                    background: rgba(255,255,255,.2);
+                    color: #fff !important;
+                }
+
+            .user-navbar .cart-badge {
+                background: #fbbf24;
+                color: #1e293b;
+                font-weight: 700;
+                font-size: .7rem;
+                padding: 2px 7px;
+                border-radius: 10px;
+                margin-left: 4px;
+            }
+
+            .user-navbar .btn-login {
+                background: #fbbf24;
+                color: #1e293b !important;
+                font-weight: 600;
+                padding: 8px 18px !important;
+                border-radius: 8px;
+            }
+
+                .user-navbar .btn-login:hover {
+                    background: #f59e0b;
+                }
+
+            .user-navbar .dropdown-menu {
+                border: none;
+                box-shadow: 0 8px 24px rgba(0,0,0,.12);
+                border-radius: 10px;
+                margin-top: 8px;
+            }
+
+        /* --- A. SEARCH BAR --- */
+        .navbar-search {
+            max-width: 360px;
+            flex: 1 1 300px;
+            margin: 0 1rem;
+        }
+
+            .navbar-search .form-control,
+            .navbar-search .btn {
+                border-radius: 8px;
+            }
+
+            .navbar-search .form-control {
+                background: rgba(255,255,255,.95);
+                border: none;
+            }
+
+            .navbar-search .btn {
+                background: #fbbf24;
+                border: none;
+                color: #1e293b;
+            }
+
+        /* --- B. BREADCRUMB --- */
+        .user-breadcrumb {
+            background: transparent;
+            padding: 0;
+            margin: 0 0 12px 0;
+            font-size: .875rem;
+        }
+
+            .user-breadcrumb a {
+                color: #3b82f6;
+                text-decoration: none;
+            }
+
+                .user-breadcrumb a:hover {
+                    text-decoration: underline;
+                }
+
+        /* --- C. BACK TO TOP --- */
+        #backToTop {
+            position: fixed;
+            right: 24px;
+            bottom: 24px;
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            background: #3b82f6;
+            color: #fff;
+            border: none;
+            box-shadow: 0 4px 12px rgba(0,0,0,.2);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1050;
+            cursor: pointer;
+        }
+
+            #backToTop:hover {
+                background: #1e40af;
+            }
+
+        .user-footer {
+            background: #1e293b;
+            color: #cbd5e1;
+            padding: 24px 0;
+            margin-top: 60px;
+        }
+
+            .user-footer a {
+                color: #94a3b8;
+                text-decoration: none;
+            }
+
+                .user-footer a:hover {
+                    color: #fff;
+                }
+
+        .user-content {
+            min-height: calc(100vh - 200px);
+        }
+
+        .book-card {
+            transition: transform .15s, box-shadow .15s;
+        }
+
+            .book-card:hover {
+                transform: translateY(-4px);
+                box-shadow: 0 8px 20px rgba(0,0,0,.12) !important;
+            }
+    </style>
+
+    @RenderSection("styles", required: false)
+</head>
+<body class="bg-light">
+
+    <!-- ================= NAVBAR ================= -->
+    <nav class="navbar navbar-expand-lg user-navbar sticky-top">
+        <div class="container">
+
+            <a class="navbar-brand" href="@Url.Action("Index", "Home")">
+                <i class="bi bi-book-half"></i>
+                <span>Nhà Sách Online</span>
+            </a>
+
+            @* ---- A. SEARCH BAR (hiển thị cả mobile) ---- *@
+            <form class="navbar-search d-none d-lg-flex" action="@Url.Action("Index", "Home")" method="get">
+                <div class="input-group">
+                    <input type="text" name="q" class="form-control form-control-sm"
+                           placeholder="Tìm sách, tác giả..."
+                           value="@currentQ" />
+                    <button class="btn btn-sm" type="submit" title="Tìm kiếm">
+                        <i class="bi bi-search"></i>
+                    </button>
+                </div>
+            </form>
+
+            <button class="navbar-toggler border-0" type="button"
+                    data-bs-toggle="collapse" data-bs-target="#navUser"
+                    aria-controls="navUser" aria-expanded="false" aria-label="Toggle navigation">
+                <i class="bi bi-list text-white" style="font-size:1.5rem;"></i>
+            </button>
+
+            <div class="collapse navbar-collapse" id="navUser">
+
+                <!-- Search cho mobile (trong collapse) -->
+                <form class="d-lg-none my-2" action="@Url.Action("Index", "Home")" method="get">
+                    <div class="input-group">
+                        <input type="text" name="q" class="form-control"
+                               placeholder="Tìm sách..." value="@currentQ" />
+                        <button class="btn btn-warning" type="submit">
+                            <i class="bi bi-search"></i>
+                        </button>
+                    </div>
+                </form>
+
+                <!-- Menu trái -->
+                <ul class="navbar-nav me-auto ms-lg-4">
+                    <li class="nav-item">
+                        <a class="nav-link @activeClass("Home", "Index")"
+                           href="@Url.Action("Index", "Home")">
+                            <i class="bi bi-house-door"></i> Trang chủ
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link @activeClass("Cart", null)"
+                           href="@Url.Action("Index", "Cart")">
+                            <i class="bi bi-cart3"></i> Giỏ hàng
+                            @if (isAuth)
+                            {
+                                @Html.Action("CartBadge", "Home")
+                            }
+                            else
+                            {
+                                <span class="cart-badge" id="cart-count" style="display:none;">0</span>
+                            }
+                        </a>
+                    </li>
+                    @if (isAuth)
+                    {
+                        <li class="nav-item">
+                            <a class="nav-link @activeClass("Order", null)"
+                               href="@Url.Action("History", "Order")">
+                                <i class="bi bi-receipt"></i> Đơn hàng
+                            </a>
+                        </li>
+                    }
+                </ul>
+
+                <!-- Menu phải -->
+                <ul class="navbar-nav align-items-center">
+                    @if (isAuth)
+                    {
+                        if (isAdmin)
+                        {
+                            <li class="nav-item me-2">
+                                <a class="nav-link" href="@Url.Action("Index", "Admin")"
+                                   style="background:rgba(251,191,36,.2);color:#fbbf24 !important;">
+                                    <i class="bi bi-gear-fill"></i> Quản trị
+                                </a>
+                            </li>
+                        }
+                        <li class="nav-item dropdown">
+                            <a class="nav-link dropdown-toggle" href="#" role="button"
+                               data-bs-toggle="dropdown" aria-expanded="false">
+                                <i class="bi bi-person-circle"></i>
+                                Xin chào, <strong class="ms-1">@displayName</strong>
+                            </a>
+                            <ul class="dropdown-menu dropdown-menu-end">
+                                <li>
+                                    <a class="dropdown-item" href="@Url.Action("Profile", "Account")">
+                                        <i class="bi bi-person-circle"></i> Thông tin cá nhân
+                                    </a>
+                                </li>
+                                <li>
+                                    <a class="dropdown-item" href="@Url.Action("History", "Order")">
+                                        <i class="bi bi-receipt"></i> Đơn hàng của tôi
+                                    </a>
+                                </li>
+                                <li>
+                                    <a class="dropdown-item" href="@Url.Action("ChangePassword", "Account")">
+                                        <i class="bi bi-key"></i> Đổi mật khẩu
+                                    </a>
+                                </li>
+                                @if (isAdmin)
+                                {
+                                    <li>
+                                        <a class="dropdown-item" href="@Url.Action("Index", "Admin")">
+                                            <i class="bi bi-gear"></i> Trang quản trị
+                                        </a>
+                                    </li>
+                                }
+                                <li><hr class="dropdown-divider" /></li>
+                                <li>
+                                    <a class="dropdown-item text-danger confirm-logout"
+                                       href="@Url.Action("Logout", "Account")">
+                                        <i class="bi bi-box-arrow-right"></i> Đăng xuất
+                                    </a>
+                                </li>
+                            </ul>
+                        </li>
+                    }
+                    else
+                    {
+                        <li class="nav-item me-2">
+                            <a class="nav-link" href="@Url.Action("Register", "Account")">
+                                <i class="bi bi-person-plus"></i> Đăng ký
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link btn-login" href="@Url.Action("Login", "Account")">
+                                <i class="bi bi-box-arrow-in-right"></i> Đăng nhập
+                            </a>
+                        </li>
+                    }
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- ================= MAIN ================= -->
+    <main class="container my-4 user-content">
+
+        @* ---- B. BREADCRUMB (chỉ hiển thị ở trang con, không phải Home/Index) ---- *@
+        @if (!(currentController == "Home" && currentAction == "Index"))
+        {
+            <nav aria-label="breadcrumb" class="user-breadcrumb">
+                <a href="@Url.Action("Index", "Home")">
+                    <i class="bi bi-house-door"></i> Trang chủ
+                </a>
+                <span class="mx-1">/</span>
+                <span>@(ViewBag.Title ?? currentController)</span>
+            </nav>
+        }
+
+        @* ---- D. THÔNG BÁO CHUNG ---- *@
+        @if (TempData["Success"] != null)
+        {
+            <div class="alert alert-success alert-dismissible fade show shadow-sm">
+                <i class="bi bi-check-circle-fill"></i> @TempData["Success"]
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        }
+        @if (TempData["Error"] != null)
+        {
+            <div class="alert alert-danger alert-dismissible fade show shadow-sm">
+                <i class="bi bi-exclamation-triangle-fill"></i> @TempData["Error"]
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        }
+        @if (ViewBag.Error != null)
+        {
+            <div class="alert alert-danger shadow-sm">
+                <i class="bi bi-exclamation-triangle-fill"></i> @ViewBag.Error
+            </div>
+        }
+        @if (!ViewData.ModelState.IsValid && ViewData.ModelState.Values.Any(v => v.Errors.Count > 0))
+        {
+            <div class="alert alert-danger alert-dismissible fade show shadow-sm">
+                <i class="bi bi-exclamation-triangle-fill"></i>
+                <strong>Vui lòng kiểm tra lại thông tin:</strong>
+                <ul class="mb-0 mt-1">
+                    @foreach (var err in ViewData.ModelState.Values.SelectMany(v => v.Errors))
+                    {
+                        <li>@err.ErrorMessage</li>
+                    }
+                </ul>
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        }
+
+        @RenderBody()
+    </main>
+
+    <!-- ================= FOOTER ================= -->
+    <footer class="user-footer">
+        <div class="container">
+            <div class="row">
+                <div class="col-md-4 mb-3">
+                    <h6 class="text-white"><i class="bi bi-book-half"></i> Nhà Sách Online</h6>
+                    <p class="small mb-0">Khám phá hàng ngàn đầu sách hấp dẫn — giao hàng toàn quốc.</p>
+                </div>
+                <div class="col-md-4 mb-3">
+                    <h6 class="text-white">Liên kết</h6>
+                    <ul class="list-unstyled small mb-0">
+                        <li><a href="@Url.Action("Index", "Home")">Trang chủ</a></li>
+                        <li><a href="@Url.Action("Index", "Cart")">Giỏ hàng</a></li>
+                        @if (isAuth)
+                        {
+                            <li><a href="@Url.Action("History", "Order")">Đơn hàng của tôi</a></li>
+                            <li><a href="@Url.Action("Profile", "Account")">Thông tin cá nhân</a></li>
+                        }
+                    </ul>
+                </div>
+                <div class="col-md-4 mb-3">
+                    <h6 class="text-white">Liên hệ</h6>
+                    <p class="small mb-1"><i class="bi bi-telephone"></i> 1900 0000</p>
+                    <p class="small mb-0"><i class="bi bi-envelope"></i> support@nhasach.vn</p>
+                </div>
+            </div>
+            <hr class="border-secondary" />
+            <p class="text-center small mb-0">© @DateTime.Now.Year - Đề tài 3 ASP.NET MVC</p>
+        </div>
+    </footer>
+
+    @* ---- C. BACK TO TOP ---- *@
+    <button id="backToTop" title="Lên đầu trang">
+        <i class="bi bi-arrow-up"></i>
+    </button>
+
+    <!-- ================= SCRIPTS ================= -->
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+                $(function () {
+                    // C. Hiện/ẩn nút back-to-top
+                    var $btn = $('#backToTop');
+                    $(window).on('scroll', function () {
+                        if ($(this).scrollTop() > 200) $btn.fadeIn(150);
+                        else $btn.fadeOut(150);
+                    });
+                    $btn.on('click', function () {
+                        $('html, body').animate({ scrollTop: 0 }, 300);
+                    });
+
+                    // E. Xác nhận trước khi đăng xuất
+                    $('.confirm-logout').on('click', function (e) {
+                        if (!confirm('Bạn có chắc chắn muốn đăng xuất?')) {
+                            e.preventDefault();
+                        }
+                    });
+                });
+    </script>
+
+    @RenderSection("scripts", required: false)
+</body>
+</html>

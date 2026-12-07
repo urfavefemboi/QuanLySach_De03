@@ -1,0 +1,75 @@
+﻿@{
+    ViewBag.Title = "Dashboard";
+    Layout = "~/Views/Shared/_LayoutAdmin.cshtml";
+}
+
+<h3 class="fw-bold mb-4">📊 Tổng quan hệ thống</h3>
+
+<div class="row g-3">
+    <div class="col-md-3 col-sm-6">
+        <div class="stat-card primary">
+            <div>
+                <div class="stat-label">Tổng đầu sách</div>
+                <div class="stat-value">@ViewBag.TongSach</div>
+            </div>
+            <i class="bi bi-book stat-icon text-primary"></i>
+        </div>
+    </div>
+    <div class="col-md-3 col-sm-6">
+        <div class="stat-card success">
+            <div>
+                <div class="stat-label">Doanh thu (đã giao)</div>
+                <div class="stat-value">@(((decimal)ViewBag.DoanhThu).ToString("N0")) đ</div>
+            </div>
+            <i class="bi bi-cash-coin stat-icon text-success"></i>
+        </div>
+    </div>
+    <div class="col-md-3 col-sm-6">
+        <div class="stat-card warning">
+            <div>
+                <div class="stat-label">Tổng đơn hàng</div>
+                <div class="stat-value">@ViewBag.TongDonHang</div>
+            </div>
+            <i class="bi bi-receipt stat-icon text-warning"></i>
+        </div>
+    </div>
+    <div class="col-md-3 col-sm-6">
+        <div class="stat-card info">
+            <div>
+                <div class="stat-label">Khách hàng</div>
+                <div class="stat-value">@ViewBag.TongKhach</div>
+            </div>
+            <i class="bi bi-people stat-icon text-info"></i>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-4 g-3">
+    <div class="col-md-6">
+        <div class="admin-table-wrapper p-4">
+            <h5 class="fw-bold mb-3"><i class="bi bi-lightning-charge text-warning"></i> Truy cập nhanh</h5>
+            <div class="d-grid gap-2">
+                <a href="@Url.Action("Sach")" class="btn btn-outline-primary text-start">
+                    <i class="bi bi-book"></i> Quản lý sách
+                </a>
+                <a href="@Url.Action("DonHang")" class="btn btn-outline-warning text-start">
+                    <i class="bi bi-receipt"></i> Quản lý đơn hàng
+                </a>
+                <a href="@Url.Action("NguoiDung")" class="btn btn-outline-info text-start">
+                    <i class="bi bi-people"></i> Quản lý người dùng
+                </a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="admin-table-wrapper p-4">
+            <h5 class="fw-bold mb-3"><i class="bi bi-info-circle text-primary"></i> Thông tin</h5>
+            <ul class="list-unstyled mb-0">
+                <li class="mb-2"><i class="bi bi-check-circle text-success"></i> Hệ thống: <strong>Nhà Sách Online</strong></li>
+                <li class="mb-2"><i class="bi bi-check-circle text-success"></i> Phiên bản: <strong>MVC 5</strong></li>
+                <li class="mb-2"><i class="bi bi-check-circle text-success"></i> Ngày truy cập: <strong>@DateTime.Now.ToString("dd/MM/yyyy HH:mm")</strong></li>
+                <li><i class="bi bi-check-circle text-success"></i> Vai trò: <strong>@User.Identity.Name</strong></li>
+            </ul>
+        </div>
+    </div>
+</div>

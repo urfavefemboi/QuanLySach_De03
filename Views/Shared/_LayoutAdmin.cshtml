@@ -1,0 +1,658 @@
+﻿@{
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    var currentAction = ViewContext.RouteData.Values["action"].ToString();
+
+    // Xử lý an toàn tên người dùng
+    var userName = (User != null && User.Identity != null && !string.IsNullOrEmpty(User.Identity.Name))
+                   ? User.Identity.Name
+                   : "Quản trị viên";
+    var avatarLetter = userName.Length > 0 ? userName.Substring(0, 1).ToUpper() : "A";
+}
+
+<style>
+    body {
+        background: #f1f5f9;
+    }
+
+    /* ===== SIDEBAR ===== */
+    .admin-sidebar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 260px;
+        height: 100vh;
+        background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+        color: #cbd5e1;
+        display: flex;
+        flex-direction: column;
+        transition: width .25s;
+        z-index: 1000;
+        overflow-y: auto;
+    }
+
+        .admin-sidebar::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .admin-sidebar::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 3px;
+        }
+
+        .admin-sidebar.collapsed {
+            width: 76px;
+        }
+
+            .admin-sidebar.collapsed .sidebar-text,
+            .admin-sidebar.collapsed .sidebar-brand .brand-text,
+            .admin-sidebar.collapsed .sidebar-section-title,
+            .admin-sidebar.collapsed .menu-badge {
+                display: none;
+            }
+
+            .admin-sidebar.collapsed .sidebar-brand {
+                justify-content: center;
+                padding: 20px 8px;
+            }
+
+            .admin-sidebar.collapsed .sidebar-menu a {
+                justify-content: center;
+            }
+
+                .admin-sidebar.collapsed .sidebar-menu a:hover {
+                    transform: none;
+                }
+
+    .sidebar-brand {
+        padding: 20px 16px;
+        color: #fff;
+        border-bottom: 1px solid #334155;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        text-decoration: none;
+        white-space: nowrap;
+    }
+
+        .sidebar-brand:hover {
+            color: #fff;
+        }
+
+    .brand-icon {
+        width: 42px;
+        height: 42px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: linear-gradient(135deg, #fbbf24, #f59e0b);
+        color: #1e293b;
+        border-radius: 12px;
+        font-size: 1.5rem;
+        box-shadow: 0 4px 14px rgba(251,191,36,.45);
+        flex-shrink: 0;
+    }
+
+    .brand-text {
+        display: flex;
+        flex-direction: column;
+        font-size: 1rem;
+        font-weight: 700;
+        line-height: 1.2;
+    }
+
+        .brand-text small {
+            font-size: .68rem;
+            font-weight: 400;
+            opacity: .65;
+            letter-spacing: 1px;
+        }
+
+    .sidebar-menu {
+        flex: 1;
+        padding: 16px 10px;
+        list-style: none;
+        margin: 0;
+    }
+
+        .sidebar-menu li {
+            margin-bottom: 4px;
+        }
+
+    .sidebar-section-title {
+        padding: 10px 14px 6px;
+        font-size: .68rem;
+        text-transform: uppercase;
+        letter-spacing: 1.2px;
+        color: #64748b;
+        font-weight: 700;
+        white-space: nowrap;
+    }
+
+    .sidebar-menu a {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 9px 12px;
+        color: #cbd5e1;
+        text-decoration: none;
+        border-radius: 10px;
+        font-size: .9rem;
+        font-weight: 500;
+        transition: all .18s;
+        white-space: nowrap;
+        position: relative;
+    }
+
+        .sidebar-menu a .menu-icon {
+            width: 34px;
+            height: 34px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(255,255,255,.06);
+            border-radius: 9px;
+            font-size: 1.05rem;
+            color: #94a3b8;
+            transition: all .2s;
+            flex-shrink: 0;
+        }
+
+        .sidebar-menu a:hover {
+            background: rgba(255,255,255,.05);
+            color: #fff;
+            transform: translateX(3px);
+        }
+
+            .sidebar-menu a:hover .menu-icon {
+                background: rgba(59,130,246,.2);
+                color: #60a5fa;
+            }
+
+        .sidebar-menu a.active {
+            background: linear-gradient(135deg, #3b82f6, #2563eb);
+            color: #fff;
+            box-shadow: 0 6px 18px rgba(59,130,246,.45);
+        }
+
+            .sidebar-menu a.active .menu-icon {
+                background: rgba(255,255,255,.22);
+                color: #fff;
+            }
+
+        .sidebar-menu a.logout-link {
+            color: #f87171;
+        }
+
+            .sidebar-menu a.logout-link .menu-icon {
+                background: rgba(248,113,113,.15);
+                color: #f87171;
+            }
+
+            .sidebar-menu a.logout-link:hover {
+                background: rgba(248,113,113,.12);
+                color: #fca5a5;
+            }
+
+                .sidebar-menu a.logout-link:hover .menu-icon {
+                    background: rgba(248,113,113,.25);
+                    color: #fca5a5;
+                }
+
+    .sidebar-divider {
+        margin: 14px 10px;
+        border-top: 1px solid #334155;
+    }
+
+    /* ===== MAIN ===== */
+    .admin-main {
+        margin-left: 260px;
+        transition: margin-left .25s;
+        min-height: 100vh;
+    }
+
+        .admin-main.collapsed {
+            margin-left: 76px;
+        }
+
+    /* ===== TOPBAR ===== */
+    .admin-topbar {
+        background: #fff;
+        padding: 14px 28px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        box-shadow: 0 1px 4px rgba(0,0,0,.06);
+        position: sticky;
+        top: 0;
+        z-index: 999;
+    }
+
+        .admin-topbar .toggle-btn {
+            background: #f1f5f9;
+            border: none;
+            width: 42px;
+            height: 42px;
+            border-radius: 10px;
+            font-size: 1.3rem;
+            color: #475569;
+            cursor: pointer;
+            transition: all .2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+            .admin-topbar .toggle-btn:hover {
+                background: #3b82f6;
+                color: #fff;
+                transform: scale(1.05);
+            }
+
+        .admin-topbar .user-info {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            font-size: .9rem;
+            color: #334155;
+        }
+
+        .admin-topbar .date-badge {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 14px;
+            background: #f8fafc;
+            border-radius: 10px;
+            font-size: .82rem;
+            color: #64748b;
+            border: 1px solid #e2e8f0;
+        }
+
+        .admin-topbar .avatar {
+            width: 42px;
+            height: 42px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 1.1rem;
+            box-shadow: 0 4px 12px rgba(59,130,246,.35);
+            position: relative;
+        }
+
+            .admin-topbar .avatar::after {
+                content: '';
+                position: absolute;
+                bottom: -2px;
+                right: -2px;
+                width: 12px;
+                height: 12px;
+                background: #22c55e;
+                border-radius: 50%;
+                border: 2px solid #fff;
+            }
+
+    /* ===== CONTENT ===== */
+    .admin-content {
+        padding: 28px;
+    }
+
+    /* ===== STAT CARD ===== */
+    .stat-card {
+        background: #fff;
+        border-radius: 12px;
+        padding: 20px;
+        border-left: 4px solid;
+        box-shadow: 0 2px 10px rgba(0,0,0,.04);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        transition: transform .2s, box-shadow .2s;
+    }
+
+        .stat-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 24px rgba(0,0,0,.08);
+        }
+
+        .stat-card .stat-label {
+            color: #64748b;
+            font-size: .85rem;
+            margin-bottom: 4px;
+        }
+
+        .stat-card .stat-value {
+            font-size: 1.6rem;
+            font-weight: 700;
+            color: #1e293b;
+        }
+
+        .stat-card .stat-icon-circle {
+            width: 56px;
+            height: 56px;
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            flex-shrink: 0;
+        }
+
+        .stat-card.primary {
+            border-color: #3b82f6;
+        }
+
+        .stat-card.success {
+            border-color: #10b981;
+        }
+
+        .stat-card.warning {
+            border-color: #f59e0b;
+        }
+
+        .stat-card.info {
+            border-color: #06b6d4;
+        }
+
+        .stat-card.primary .stat-icon-circle {
+            background: linear-gradient(135deg, #dbeafe, #bfdbfe);
+            color: #2563eb;
+        }
+
+        .stat-card.success .stat-icon-circle {
+            background: linear-gradient(135deg, #d1fae5, #a7f3d0);
+            color: #059669;
+        }
+
+        .stat-card.warning .stat-icon-circle {
+            background: linear-gradient(135deg, #fef3c7, #fde68a);
+            color: #d97706;
+        }
+
+        .stat-card.info .stat-icon-circle {
+            background: linear-gradient(135deg, #cffafe, #a5f3fc);
+            color: #0891b2;
+        }
+
+    /* ===== TOOLBAR ===== */
+    .toolbar {
+        background: #fff;
+        border-radius: 12px;
+        padding: 16px 20px;
+        margin-bottom: 20px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        align-items: center;
+        box-shadow: 0 1px 6px rgba(0,0,0,.04);
+    }
+
+        .toolbar .search-box {
+            position: relative;
+            flex: 1;
+            min-width: 240px;
+        }
+
+            .toolbar .search-box i {
+                position: absolute;
+                left: 14px;
+                top: 50%;
+                transform: translateY(-50%);
+                color: #94a3b8;
+            }
+
+            .toolbar .search-box input {
+                width: 100%;
+                padding: 10px 14px 10px 40px;
+                border: 1px solid #e2e8f0;
+                border-radius: 8px;
+                font-size: .92rem;
+                transition: all .2s;
+            }
+
+                .toolbar .search-box input:focus {
+                    outline: none;
+                    border-color: #3b82f6;
+                    box-shadow: 0 0 0 3px rgba(59,130,246,.15);
+                }
+
+        .toolbar select, .toolbar .btn {
+            padding: 10px 14px;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: .92rem;
+            min-width: 150px;
+            cursor: pointer;
+        }
+
+            .toolbar select:focus {
+                outline: none;
+                border-color: #3b82f6;
+            }
+
+    /* ===== TABLE ===== */
+    .admin-table-wrapper {
+        background: #fff;
+        border-radius: 12px;
+        box-shadow: 0 1px 8px rgba(0,0,0,.04);
+        overflow: hidden;
+    }
+
+    .admin-table {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 0;
+    }
+
+        .admin-table thead {
+            background: #f8fafc;
+            border-bottom: 2px solid #e2e8f0;
+        }
+
+            .admin-table thead th {
+                padding: 14px 16px;
+                font-size: .78rem;
+                text-transform: uppercase;
+                letter-spacing: .5px;
+                color: #64748b;
+                font-weight: 700;
+                text-align: left;
+            }
+
+        .admin-table tbody tr {
+            border-bottom: 1px solid #f1f5f9;
+            transition: background .15s;
+        }
+
+            .admin-table tbody tr:hover {
+                background: #f8fafc;
+            }
+
+        .admin-table tbody td {
+            padding: 14px 16px;
+            font-size: .9rem;
+            color: #334155;
+            vertical-align: middle;
+        }
+
+        .admin-table .book-thumb {
+            width: 44px;
+            height: 56px;
+            object-fit: cover;
+            border-radius: 4px;
+        }
+
+        .admin-table .btn-icon {
+            width: 34px;
+            height: 34px;
+            padding: 0;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 6px;
+        }
+
+    /* ===== EMPTY STATE ===== */
+    .empty-state {
+        text-align: center;
+        padding: 60px 20px;
+        color: #94a3b8;
+    }
+
+        .empty-state i {
+            font-size: 4rem;
+            opacity: .4;
+            margin-bottom: 16px;
+            display: block;
+        }
+
+    /* ===== BADGES ===== */
+    .badge-soft-success {
+        background: #d1fae5;
+        color: #065f46;
+    }
+
+    .badge-soft-warning {
+        background: #fef3c7;
+        color: #92400e;
+    }
+
+    .badge-soft-danger {
+        background: #fee2e2;
+        color: #991b1b;
+    }
+
+    .badge-soft-info {
+        background: #cffafe;
+        color: #155e75;
+    }
+
+    .badge-soft-primary {
+        background: #dbeafe;
+        color: #1e40af;
+    }
+
+    .badge-soft-secondary {
+        background: #e2e8f0;
+        color: #475569;
+    }
+</style>
+
+@* ================= SIDEBAR ================= *@
+<aside class="admin-sidebar" id="sidebar">
+    <a href="@Url.Action("Index","Admin")" class="sidebar-brand">
+        <div class="brand-icon"><i class="bi bi-book-half"></i></div>
+        <div class="brand-text sidebar-text">
+            NHÀ SÁCH
+            <small>ADMIN PANEL</small>
+        </div>
+    </a>
+
+    <ul class="sidebar-menu">
+        <li class="sidebar-section-title">TỔNG QUAN</li>
+        <li>
+            <a href="@Url.Action("Index","Admin")" class="@(currentAction == "Index" ? "active" : "")">
+                <span class="menu-icon"><i class="bi bi-speedometer2"></i></span>
+                <span class="sidebar-text">Dashboard</span>
+            </a>
+        </li>
+
+        <li class="sidebar-section-title">QUẢN LÝ</li>
+        <li>
+            <a href="@Url.Action("Sach","Admin")" class="@(currentAction == "Sach" ? "active" : "")">
+                <span class="menu-icon"><i class="bi bi-book"></i></span>
+                <span class="sidebar-text">Quản lý sách</span>
+            </a>
+        </li>
+        <li>
+            <a href="@Url.Action("DonHang","Admin")" class="@(currentAction == "DonHang" ? "active" : "")">
+                <span class="menu-icon"><i class="bi bi-receipt"></i></span>
+                <span class="sidebar-text">Đơn hàng</span>
+            </a>
+        </li>
+        <li>
+            <a href="@Url.Action("NguoiDung","Admin")" class="@(currentAction == "NguoiDung" ? "active" : "")">
+                <span class="menu-icon"><i class="bi bi-people"></i></span>
+                <span class="sidebar-text">Người dùng</span>
+            </a>
+        </li>
+
+        <li class="sidebar-divider"></li>
+
+        <li class="sidebar-section-title">KHÁC</li>
+        <li>
+            <a href="@Url.Action("Index","Home")">
+                <span class="menu-icon"><i class="bi bi-shop"></i></span>
+                <span class="sidebar-text">Về trang khách</span>
+            </a>
+        </li>
+        <li>
+            <a href="@Url.Action("Logout","Account")" class="logout-link">
+                <span class="menu-icon"><i class="bi bi-box-arrow-right"></i></span>
+                <span class="sidebar-text">Đăng xuất</span>
+            </a>
+        </li>
+    </ul>
+</aside>
+
+@* ================= MAIN AREA ================= *@
+<div class="admin-main" id="mainArea">
+
+    @* ---- TOPBAR ---- *@
+    <nav class="admin-topbar">
+        <button class="toggle-btn" onclick="toggleSidebar()" title="Thu gọn / Mở rộng">
+            <i class="bi bi-list"></i>
+        </button>
+
+        <div class="user-info">
+            <div class="date-badge d-none d-md-flex">
+                <i class="bi bi-calendar3"></i>
+                <span>@DateTime.Now.ToString("dd/MM/yyyy HH:mm")</span>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+                <div class="avatar">@avatarLetter</div>
+                <div>
+                    <div class="fw-bold" style="font-size:.9rem;">@userName</div>
+                    <div class="small text-muted" style="font-size:.75rem;">
+                        <i class="bi bi-shield-check text-success"></i> Quản trị viên
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    @* ---- CONTENT ---- *@
+    <div class="admin-content">
+
+        @if (TempData["Success"] != null)
+        {
+            <div class="alert alert-success alert-dismissible fade show shadow-sm">
+                <i class="bi bi-check-circle-fill"></i> @TempData["Success"]
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        }
+
+        @if (TempData["Error"] != null)
+        {
+            <div class="alert alert-danger alert-dismissible fade show shadow-sm">
+                <i class="bi bi-exclamation-triangle-fill"></i> @TempData["Error"]
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        }
+
+        @RenderBody()
+    </div>
+</div>
+
+@* ================= SCRIPT ================= *@
+<script>
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('collapsed');
+            document.getElementById('mainArea').classList.toggle('collapsed');
+        }
+</script>
+
+@RenderSection("scripts", required: false)

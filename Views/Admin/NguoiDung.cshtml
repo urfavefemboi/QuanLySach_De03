@@ -1,0 +1,100 @@
+﻿@{
+    ViewBag.Title = "Quản lý người dùng";
+    Layout = "~/Views/Shared/_LayoutAdmin.cshtml";
+}
+
+<h3 class="fw-bold mb-3">👥 Quản lý người dùng</h3>
+
+<div class="toolbar">
+    <div class="search-box">
+        <i class="bi bi-search"></i>
+        <input type="text" id="txtKeyword" placeholder="Tìm theo tên, email, mã, SĐT..." />
+    </div>
+    <select id="ddlVaiTro">
+        <option value="">-- Vai trò --</option>
+        <option value="ADMIN">Quản trị viên</option>
+        <option value="STAFF">Nhân viên</option>
+        <option value="USER">Khách hàng</option>
+    </select>
+    <select id="ddlTrangThai">
+        <option value="">-- Trạng thái --</option>
+        <option value="1">Hoạt động</option>
+        <option value="0">Bị khóa</option>
+    </select>
+    <button class="btn btn-primary" onclick="searchND()">
+        <i class="bi bi-search"></i> Tìm
+    </button>
+</div>
+
+<div class="admin-table-wrapper">
+    <table class="admin-table">
+        <thead>
+            <tr>
+                <th>Mã</th>
+                <th>Họ tên</th>
+                <th>Email</th>
+                <th>SĐT</th>
+                <th>Địa chỉ</th>
+                <th>Vai trò</th>
+                <th>Trạng thái</th>
+                <th>Ngày tạo</th>
+            </tr>
+        </thead>
+        <tbody id="tbodyND">
+            <tr><td colspan="8" class="text-center py-4">Đang tải...</td></tr>
+        </tbody>
+    </table>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', searchND);
+    document.getElementById('txtKeyword').addEventListener('keypress', function(e) {
+        if (e.key === 'Enter') searchND();
+    });
+
+    function searchND() {
+        var kw = document.getElementById('txtKeyword').value;
+        var vt = document.getElementById('ddlVaiTro').value;
+        var tt = document.getElementById('ddlTrangThai').value;
+        var tbody = document.getElementById('tbodyND');
+        tbody.innerHTML = '<tr><td colspan="8" class="text-center py-4"><div class="spinner-border text-primary"></div></td></tr>';
+
+        var xhr = new XMLHttpRequest();
+        xhr.open('POST', '@Url.Action("SearchNguoiDung","Admin")', true);
+        xhr.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
+        xhr.onload = function() {
+            if (xhr.status === 200) {
+                var res = JSON.parse(xhr.responseText);
+                renderND(res.data);
+            }
+        };
+        xhr.send('keyword=' + encodeURIComponent(kw) + '&vaiTro=' + encodeURIComponent(vt) + '&trangThai=' + encodeURIComponent(tt));
+    }
+
+    function renderND(data) {
+        var tbody = document.getElementById('tbodyND');
+        if (!data || data.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="8"><div class="empty-state"><i class="bi bi-inbox"></i><div>Không tìm thấy người dùng</div></div></td></tr>';
+            return;
+        }
+        var html = '';
+        data.forEach(function(u) {
+            var roleCls = u.MaVT === 'ADMIN' ? 'badge-soft-danger'
+                        : u.MaVT === 'STAFF' ? 'badge-soft-warning'
+                        : 'badge-soft-info';
+            var statusCls = u.TrangThai ? 'badge-soft-success' : 'badge-soft-secondary';
+            var statusTxt = u.TrangThai ? 'Hoạt động' : 'Bị khóa';
+            html += '<tr>';
+            html += '<td><code>' + u.MaND + '</code></td>';
+            html += '<td class="fw-bold">' + u.HoTen + '</td>';
+            html += '<td>' + u.Email + '</td>';
+            html += '<td>' + u.SoDienThoai + '</td>';
+            html += '<td class="small">' + u.DiaChi + '</td>';
+            html += '<td><span class="badge ' + roleCls + '">' + u.TenVT + '</span></td>';
+            html += '<td><span class="badge ' + statusCls + '">' + statusTxt + '</span></td>';
+            html += '<td class="small">' + u.NgayTao + '</td>';
+            html += '</tr>';
+        });
+        tbody.innerHTML = html;
+    }
+</script>

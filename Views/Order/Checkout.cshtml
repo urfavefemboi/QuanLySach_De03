@@ -1,0 +1,28 @@
+﻿@{
+    ViewBag.Title = "Đặt hàng";
+    Layout = "~/Views/Shared/_LayoutUser.cshtml";
+}
+
+<h2><i class="bi bi-truck"></i> Thông tin giao hàng</h2>
+<div class="row">
+    <div class="col-md-8">
+        @using (Html.BeginForm())
+        {
+            @Html.AntiForgeryToken()
+            <div class="mb-3">
+                <label class="form-label fw-bold">Địa chỉ giao hàng <span class="text-danger">*</span></label>
+                <input name="diaChiGiao" class="form-control" required placeholder="Số nhà, đường, quận, thành phố..." />
+            </div>
+            <div class="mb-3">
+                <label class="form-label fw-bold">Ghi chú</label>
+                <textarea name="ghiChu" class="form-control" rows="3" placeholder="VD: Giao giờ hành chính..."></textarea>
+            </div>
+            <button class="btn btn-success btn-lg" type="submit">
+                <i class="bi bi-check-circle"></i> Xác nhận đặt hàng
+            </button>
+            <a href="@Url.Action("Index","Cart")" class="btn btn-outline-secondary btn-lg">
+                <i class="bi bi-arrow-left"></i> Quay lại giỏ
+            </a>
+        }
+    </div>
+</div>

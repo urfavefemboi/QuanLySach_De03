@@ -1,0 +1,196 @@
+﻿@model List<QuanLySach_De03.Models.tblSach>
+@{
+    ViewBag.Title = "Quản lý sách";
+    Layout = "~/Views/Shared/_LayoutAdmin.cshtml";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h3 class="fw-bold mb-0">📚 Quản lý sách</h3>
+    <a href="@Url.Action("CreateSach")" class="btn btn-success">
+        <i class="bi bi-plus-circle"></i> Thêm sách mới
+    </a>
+</div>
+
+@* ===== TOOLBAR TÌM KIẾM ===== *@
+<div class="toolbar">
+    <div class="search-box">
+        <i class="bi bi-search"></i>
+        <input type="text" id="txtKeyword" placeholder="Tìm theo tên sách, tác giả, mã..." />
+    </div>
+    <select id="ddlTheLoai">
+        <option value="">-- Thể loại --</option>
+        @if (ViewBag.TheLoaiList != null)
+        {
+            foreach (var tl in (List<QuanLySach_De03.Models.tblTheLoai>)ViewBag.TheLoaiList)
+            {
+                <option value="@tl.MaTL">@tl.TenTL</option>
+            }
+        }
+    </select>
+    <select id="ddlTrangThai">
+        <option value="">-- Trạng thái --</option>
+        <option value="1">Đang bán</option>
+        <option value="0">Ngừng bán</option>
+    </select>
+    <button class="btn btn-primary" onclick="searchSach()">
+        <i class="bi bi-search"></i> Tìm
+    </button>
+</div>
+
+@* ===== TABLE ===== *@
+<div class="admin-table-wrapper">
+    <table class="admin-table">
+        <thead>
+            <tr>
+                <th>Mã</th>
+                <th>Ảnh</th>
+                <th>Tên sách</th>
+                <th>Tác giả</th>
+                <th>Giá</th>
+                <th>Tồn</th>
+                <th>Thể loại</th>
+                <th>Trạng thái</th>
+                <th style="width:110px">Thao tác</th>
+            </tr>
+        </thead>
+        <tbody id="tbodySach">
+            @* Render lần đầu từ Model server-side (tránh trắng trang nếu JS lỗi) *@
+            @if (Model != null && Model.Any())
+            {
+                foreach (var s in Model)
+                {
+                    <tr>
+                        <td><code>@s.MaSach</code></td>
+                        <td>
+                            <img src="@s.HinhAnh" class="book-thumb"
+                                 onerror="this.src='https://via.placeholder.com/44x56?text=No'" />
+                        </td>
+                        <td class="fw-bold">@s.TenSach</td>
+                        <td>@s.TacGia</td>
+                        <td class="text-danger fw-bold">@s.GiaBan.ToString("N0") đ</td>
+                        <td>@s.SoLuongTon</td>
+                        <td><span class="badge badge-soft-info">@s.TenTL</span></td>
+                        <td>
+                            @if (s.TrangThai)
+                            {
+                                <span class="badge badge-soft-success px-2 py-1">Đang bán</span>
+                            }
+                            else
+                            {
+                                <span class="badge badge-soft-danger px-2 py-1">Ngừng bán</span>
+                            }
+                        </td>
+                        <td>
+                            <a href="@Url.Action("EditSach", new { id = s.MaSach })"
+                               class="btn btn-sm btn-warning btn-icon" title="Sửa">
+                                <i class="bi bi-pencil"></i>
+                            </a>
+                            @using (Html.BeginForm("DeleteSach", "Admin", new { id = s.MaSach },
+                                    FormMethod.Post,
+                                    new { onsubmit = "return confirm('Xoá sách này?')", style = "display:inline" }))
+                            {
+                                <button class="btn btn-sm btn-danger btn-icon" type="submit" title="Xoá">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            }
+                        </td>
+                    </tr>
+                }
+            }
+            else
+            {
+                <tr>
+                    <td colspan="9">
+                        <div class="empty-state">
+                            <i class="bi bi-inbox"></i>
+                            <div>Chưa có sách nào</div>
+                        </div>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@section scripts {
+    <script>
+    // Enter để tìm
+    document.getElementById('txtKeyword').addEventListener('keypress', function (e) {
+        if (e.key === 'Enter') { e.preventDefault(); searchSach(); }
+    });
+
+    function searchSach() {
+        var kw = document.getElementById('txtKeyword').value;
+        var maTL = document.getElementById('ddlTheLoai').value;
+        var tt = document.getElementById('ddlTrangThai').value;
+        var tbody = document.getElementById('tbodySach');
+
+        tbody.innerHTML = '<tr><td colspan="9" class="text-center py-4">' +
+                          '<div class="spinner-border text-primary"></div></td></tr>';
+
+        var xhr = new XMLHttpRequest();
+        xhr.open('POST', '@Url.Action("SearchSach", "Admin")', true);
+        xhr.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
+        xhr.onload = function () {
+            if (xhr.status === 200) {
+                var res = JSON.parse(xhr.responseText);
+                renderTable(res.data);
+            } else {
+                tbody.innerHTML = '<tr><td colspan="9" class="text-center text-danger py-4">Lỗi kết nối</td></tr>';
+            }
+        };
+        xhr.send('keyword=' + encodeURIComponent(kw) +
+                 '&maTL=' + encodeURIComponent(maTL) +
+                 '&trangThai=' + encodeURIComponent(tt));
+    }
+
+    function renderTable(data) {
+        var tbody = document.getElementById('tbodySach');
+        if (!data || data.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="9"><div class="empty-state">' +
+                              '<i class="bi bi-inbox"></i><div>Không tìm thấy sách nào</div>' +
+                              '</div></td></tr>';
+            return;
+        }
+        var html = '';
+        data.forEach(function (s) {
+            var statusBadge = s.TrangThai
+                ? '<span class="badge badge-soft-success px-2 py-1">Đang bán</span>'
+                : '<span class="badge badge-soft-danger px-2 py-1">Ngừng bán</span>';
+
+            html += '<tr>';
+            html += '<td><code>' + s.MaSach + '</code></td>';
+            html += '<td><img src="' + (s.HinhAnh || '') +
+                    '" class="book-thumb" onerror="this.src=\'https://via.placeholder.com/44x56?text=No\'"></td>';
+            html += '<td class="fw-bold">' + s.TenSach + '</td>';
+            html += '<td>' + (s.TacGia || '') + '</td>';
+            html += '<td class="text-danger fw-bold">' + s.GiaBan + ' đ</td>';
+            html += '<td>' + s.SoLuongTon + '</td>';
+            html += '<td><span class="badge badge-soft-info">' + (s.TenTL || '') + '</span></td>';
+            html += '<td>' + statusBadge + '</td>';
+            html += '<td>';
+            html += '<a href="/Admin/EditSach/' + s.MaSach +
+                    '" class="btn btn-sm btn-warning btn-icon" title="Sửa"><i class="bi bi-pencil"></i></a> ';
+            html += '<button class="btn btn-sm btn-danger btn-icon" title="Xoá" ' +
+                    'onclick="deleteSach(\'' + s.MaSach + '\')"><i class="bi bi-trash"></i></button>';
+            html += '</td>';
+            html += '</tr>';
+        });
+        tbody.innerHTML = html;
+    }
+
+    function deleteSach(id) {
+        if (!confirm('Bạn có chắc muốn xoá sách "' + id + '"?')) return;
+        var form = document.createElement('form');
+        form.method = 'POST';
+        form.action = '@Url.Action("DeleteSach", "Admin")';
+        var input = document.createElement('input');
+        input.type = 'hidden';
+        input.name = 'id';
+        input.value = id;
+        form.appendChild(input);
+        document.body.appendChild(form);
+        form.submit();
+    }
+    </script>
+}

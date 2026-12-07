@@ -1,0 +1,109 @@
+﻿@{
+    ViewBag.Title = "Quản lý đơn hàng";
+    Layout = "~/Views/Shared/_LayoutAdmin.cshtml";
+}
+
+<h3 class="fw-bold mb-3">🧾 Quản lý đơn hàng</h3>
+
+<div class="toolbar">
+    <div class="search-box">
+        <i class="bi bi-search"></i>
+        <input type="text" id="txtKeyword" placeholder="Tìm theo mã đơn, tên khách, mã KH..." />
+    </div>
+    <select id="ddlTrangThai">
+        <option value="">-- Trạng thái --</option>
+        <option value="Chờ xử lý">Chờ xử lý</option>
+        <option value="Đang giao">Đang giao</option>
+        <option value="Đã giao">Đã giao</option>
+        <option value="Đã hủy">Đã hủy</option>
+    </select>
+    <button class="btn btn-primary" onclick="searchDH()">
+        <i class="bi bi-search"></i> Tìm
+    </button>
+</div>
+
+<div class="admin-table-wrapper">
+    <table class="admin-table">
+        <thead>
+            <tr>
+                <th>Mã ĐH</th>
+                <th>Khách hàng</th>
+                <th>Ngày đặt</th>
+                <th>Tổng tiền</th>
+                <th>Địa chỉ</th>
+                <th style="width:300px">Trạng thái</th>
+            </tr>
+        </thead>
+        <tbody id="tbodyDH">
+            <tr><td colspan="6" class="text-center py-4">Đang tải...</td></tr>
+        </tbody>
+    </table>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', searchDH);
+    document.getElementById('txtKeyword').addEventListener('keypress', function(e) {
+        if (e.key === 'Enter') searchDH();
+    });
+
+    function searchDH() {
+        var kw = document.getElementById('txtKeyword').value;
+        var tt = document.getElementById('ddlTrangThai').value;
+        var tbody = document.getElementById('tbodyDH');
+        tbody.innerHTML = '<tr><td colspan="6" class="text-center py-4"><div class="spinner-border text-primary"></div></td></tr>';
+
+        var xhr = new XMLHttpRequest();
+        xhr.open('POST', '@Url.Action("SearchDonHang","Admin")', true);
+        xhr.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
+        xhr.onload = function() {
+            if (xhr.status === 200) {
+                var res = JSON.parse(xhr.responseText);
+                renderDH(res.data);
+            }
+        };
+        xhr.send('keyword=' + encodeURIComponent(kw) + '&trangThai=' + encodeURIComponent(tt));
+    }
+
+    function renderDH(data) {
+        var tbody = document.getElementById('tbodyDH');
+        if (!data || data.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="6"><div class="empty-state"><i class="bi bi-inbox"></i><div>Không có đơn hàng nào</div></div></td></tr>';
+            return;
+        }
+        var html = '';
+        data.forEach(function(d) {
+            var cls = d.TrangThai === 'Đã giao' ? 'badge-soft-success'
+                    : d.TrangThai === 'Đang giao' ? 'badge-soft-info'
+                    : d.TrangThai === 'Đã hủy' ? 'badge-soft-danger'
+                    : 'badge-soft-warning';
+            html += '<tr>';
+            html += '<td><code>' + d.MaDH + '</code></td>';
+            html += '<td>' + (d.HoTen || '') + '</td>';
+            html += '<td class="small">' + d.NgayDat + '</td>';
+            html += '<td class="text-danger fw-bold">' + d.TongTien + ' đ</td>';
+            html += '<td class="small">' + (d.DiaChiGiao || '') + '</td>';
+            html += '<td>';
+            html += '<span class="badge ' + cls + ' me-2">' + d.TrangThai + '</span>';
+            html += '<select class="form-select form-select-sm d-inline-block" style="width:auto" onchange="updateStatus(\'' + d.MaDH + '\', this.value)">';
+            ['Chờ xử lý','Đang giao','Đã giao','Đã hủy'].forEach(function(s) {
+                html += '<option value="' + s + '"' + (s === d.TrangThai ? ' selected' : '') + '>' + s + '</option>';
+            });
+            html += '</select>';
+            html += '</td>';
+            html += '</tr>';
+        });
+        tbody.innerHTML = html;
+    }
+
+    function updateStatus(maDH, tt) {
+        var xhr = new XMLHttpRequest();
+        xhr.open('POST', '@Url.Action("UpdateOrderStatus","Admin")', true);
+        xhr.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
+        xhr.onload = function() {
+            if (xhr.status === 200) {
+                searchDH();
+            }
+        };
+        xhr.send('maDH=' + encodeURIComponent(maDH) + '&trangThai=' + encodeURIComponent(tt));
+    }
+</script>

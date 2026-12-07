@@ -1,0 +1,62 @@
+﻿@model QuanLySach_De03.Models.tblSach
+@{
+    ViewBag.Title = Model.TenSach;
+    Layout = "~/Views/Shared/_LayoutUser.cshtml";
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="@Url.Action("Index")">Trang chủ</a></li>
+        <li class="breadcrumb-item active">@Model.TenSach</li>
+    </ol>
+</nav>
+
+<div class="row">
+    <div class="col-md-4">
+        <img src="@Model.HinhAnh" class="img-fluid rounded shadow" alt="@Model.TenSach" />
+    </div>
+    <div class="col-md-8">
+        <h2 class="fw-bold">@Model.TenSach</h2>
+        <p class="text-muted"><i class="bi bi-person"></i> Tác giả: @Model.TacGia</p>
+        <p>
+            <span class="badge bg-info">@Model.TenTL</span>
+            <span class="badge bg-secondary">@Model.TenNXB</span>
+            <span class="badge bg-success">Còn @Model.SoLuongTon cuốn</span>
+        </p>
+        <h3 class="text-danger">@Model.GiaBan.ToString("N0") VNĐ</h3>
+        <p>@Model.MoTa</p>
+        <hr />
+        <div class="d-flex gap-2">
+            <input type="number" id="qty" class="form-control" value="1" min="1" style="width:100px" />
+            <button class="btn btn-success btn-add-cart" data-id="@Model.MaSach">
+                <i class="bi bi-cart-plus"></i> Thêm vào giỏ
+            </button>
+            <a href="@Url.Action("Index","Cart")" class="btn btn-outline-primary">
+                <i class="bi bi-cart3"></i> Xem giỏ hàng
+            </a>
+        </div>
+    </div>
+</div>
+
+@section scripts {
+    <script>
+    $('.btn-add-cart').click(function () {
+        var btn = $(this);
+        var sl = parseInt($('#qty').val()) || 1;
+        $.ajax({
+            url: '@Url.Action("AddToCart","Cart")',
+            type: 'POST',
+            data: { maSach: btn.data('id'), soLuong: sl },
+            success: function (res) {
+                if (res.success) {
+                    $('#cart-count').text(res.total);
+                    alert('Đã thêm ' + sl + ' cuốn vào giỏ!');
+                } else {
+                    if (confirm(res.message + '\nBạn có muốn đăng nhập?'))
+                        window.location.href = '@Url.Action("Login","Account")';
+                }
+            }
+        });
+    });
+    </script>
+}

@@ -1,0 +1,47 @@
+﻿@model QuanLySach_De03.Models.tblDonHang
+@{
+    ViewBag.Title = "Chi tiết đơn hàng";
+    Layout = "~/Views/Shared/_LayoutUser.cshtml";
+}
+
+<h2>Chi tiết đơn hàng <code>@Model.MaDH</code></h2>
+
+<div class="card mb-3">
+    <div class="card-body">
+        <p><strong>Ngày đặt:</strong> @Model.NgayDat.ToString("dd/MM/yyyy HH:mm")</p>
+        <p><strong>Địa chỉ giao:</strong> @Model.DiaChiGiao</p>
+        <p><strong>Trạng thái:</strong> <span class="badge bg-info">@Model.TrangThai</span></p>
+        @if (!string.IsNullOrEmpty(Model.GhiChu))
+        {
+            <p><strong>Ghi chú:</strong> @Model.GhiChu</p>
+        }
+    </div>
+</div>
+
+<table class="table table-bordered">
+    <thead class="table-dark">
+        <tr><th>Sách</th><th>Đơn giá</th><th>Số lượng</th><th>Thành tiền</th></tr>
+    </thead>
+    <tbody>
+        @foreach (var ct in Model.ChiTiet)
+        {
+            <tr>
+                <td>
+                    <img src="@ct.HinhAnh" style="width:50px" class="rounded me-2" />
+                    @ct.TenSach
+                </td>
+                <td>@ct.DonGia.ToString("N0") đ</td>
+                <td>@ct.SoLuong</td>
+                <td class="fw-bold">@((ct.DonGia * ct.SoLuong).ToString("N0")) đ</td>
+            </tr>
+        }
+        <tr class="table-warning">
+            <td colspan="3" class="text-end fw-bold">Tổng:</td>
+            <td class="fw-bold text-danger">@(Model.TongTien?.ToString("N0") ?? "0") VNĐ</td>
+        </tr>
+    </tbody>
+</table>
+
+<a href="@Url.Action("History")" class="btn btn-outline-secondary">
+    <i class="bi bi-arrow-left"></i> Quay lại danh sách
+</a>

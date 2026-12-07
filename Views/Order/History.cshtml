@@ -1,0 +1,46 @@
+﻿@model List<QuanLySach_De03.Models.tblDonHang>
+@{
+    ViewBag.Title = "Đơn hàng của tôi";
+    Layout = "~/Views/Shared/_LayoutUser.cshtml";
+}
+
+<h2><i class="bi bi-receipt"></i> Đơn hàng của tôi</h2>
+
+@if (!Model.Any())
+{
+    <div class="alert alert-info">Bạn chưa có đơn hàng nào.</div>
+}
+else
+{
+    <table class="table table-hover">
+        <thead class="table-primary">
+            <tr>
+                <th>Mã ĐH</th>
+                <th>Ngày đặt</th>
+                <th>Tổng tiền</th>
+                <th>Trạng thái</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var d in Model)
+            {
+                string badgeClass = d.TrangThai == "Đã giao" ? "bg-success"
+                                 : d.TrangThai == "Đang giao" ? "bg-info"
+                                 : d.TrangThai == "Đã hủy" ? "bg-danger"
+                                 : "bg-warning";
+                <tr>
+                    <td class="fw-bold">@d.MaDH</td>
+                    <td>@d.NgayDat.ToString("dd/MM/yyyy HH:mm")</td>
+                    <td class="text-danger fw-bold">@(d.TongTien?.ToString("N0") ?? "0") VNĐ</td>
+                    <td><span class="badge @badgeClass">@d.TrangThai</span></td>
+                    <td>
+                        <a href="@Url.Action("Detail","Order", new { id = d.MaDH })" class="btn btn-sm btn-outline-primary">
+                            <i class="bi bi-eye"></i> Xem
+                        </a>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}

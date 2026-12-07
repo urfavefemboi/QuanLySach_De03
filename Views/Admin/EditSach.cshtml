@@ -1,0 +1,74 @@
+﻿@model QuanLySach_De03.Models.tblSach
+@{
+    ViewBag.Title = "Sửa sách";
+    Layout = "~/Views/Shared/_LayoutAdmin.cshtml";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h3 class="fw-bold mb-0"><i class="bi bi-pencil-square text-warning"></i> Sửa sách</h3>
+    <a href="@Url.Action("Sach")" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left"></i> Quay lại
+    </a>
+</div>
+
+@using (Html.BeginForm())
+{
+    @Html.AntiForgeryToken()
+    @Html.HiddenFor(m => m.MaSach)
+    @Html.ValidationSummary(true, "", new { @class = "text-danger" })
+
+    <div class="admin-table-wrapper p-4">
+        <div class="row g-3">
+            <div class="col-md-4">
+                <label class="form-label fw-bold">Mã sách</label>
+                <input type="text" class="form-control" value="@Model.MaSach" disabled />
+            </div>
+            <div class="col-md-8">
+                <label class="form-label fw-bold">Tên sách *</label>
+                @Html.TextBoxFor(m => m.TenSach, new { @class = "form-control", required = "required" })
+            </div>
+            <div class="col-md-6">
+                <label class="form-label">Tác giả</label>
+                @Html.TextBoxFor(m => m.TacGia, new { @class = "form-control" })
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Giá bán</label>
+                @Html.TextBoxFor(m => m.GiaBan, new { @class = "form-control", type = "number" })
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Số lượng tồn</label>
+                @Html.TextBoxFor(m => m.SoLuongTon, new { @class = "form-control", type = "number" })
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">Năm XB</label>
+                @Html.TextBoxFor(m => m.NamXuatBan, new { @class = "form-control", type = "number" })
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">Thể loại</label>
+                @Html.DropDownListFor(m => m.MaTL, (SelectList)ViewBag.MaTL, "-- Chọn --", new { @class = "form-select" })
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">NXB</label>
+                @Html.DropDownListFor(m => m.MaNXB, (SelectList)ViewBag.MaNXB, "-- Chọn --", new { @class = "form-select" })
+            </div>
+            <div class="col-md-12">
+                <label class="form-label">Link ảnh bìa</label>
+                @Html.TextBoxFor(m => m.HinhAnh, new { @class = "form-control" })
+            </div>
+            <div class="col-md-9">
+                <label class="form-label">Mô tả</label>
+                @Html.TextAreaFor(m => m.MoTa, new { @class = "form-control", rows = 4 })
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Trạng thái</label>
+                <select name="TrangThai" class="form-select">
+                    <option value="true" @(Model.TrangThai ? "selected" : "")>Đang bán</option>
+                    <option value="false" @(!Model.TrangThai ? "selected" : "")>Ngừng bán</option>
+                </select>
+            </div>
+        </div>
+        <hr />
+        <button class="btn btn-primary"  type="submit"><i class="bi bi-save"></i> Cập nhật</button>
+        <a href="@Url.Action("Sach")" class="btn btn-secondary">Hủy</a>
+    </div>
+}
